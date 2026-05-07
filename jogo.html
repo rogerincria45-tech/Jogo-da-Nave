@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jogo da Nave</title>
+
+  <style>
+    body{
+      margin:0;
+      overflow:hidden;
+      background:black;
+      font-family:Arial, Helvetica, sans-serif;
+    }
+
+    canvas{
+      display:block;
+      background:linear-gradient(#050816,#111827);
+    }
+
+    .score{
+      position:absolute;
+      top:10px;
+      left:10px;
+      color:white;
+      font-size:24px;
+      z-index:10;
+    }
+
+    .gameOver{
+      position:absolute;
+      top:50%;
+      left:50%;
+      transform:translate(-50%, -50%);
+      color:white;
+      text-align:center;
+      display:none;
+    }
+
+    .gameOver button{
+      padding:10px 20px;
+      font-size:18px;
+      border:none;
+      border-radius:10px;
+      cursor:pointer;
+      background:#00ff88;
+    }
+  </style>
+</head>
+<body>
+
+<div class="score">Pontos: <span id="score">0</span></div>
+
+<div class="gameOver" id="gameOver">
+  <h1>GAME OVER</h1>
+  <button onclick="restartGame()">Jogar Novamente</button>
+</div>
+
+<canvas id="gameCanvas"></canvas>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let score = 0;
+let gameRunning = true;
+
+const player = {
+  x: canvas.width / 2 - 25,
+  y: canvas.height - 100,
+  width: 50,
+  height: 50,
+  speed: 8,
+  color: "#00ff88"
+};
+
+const bullets = [];
+const enemies = [];
+
+const keys = {};
+
+document.addEventListener("keydown", (e)=>{
+  keys[e.key] = true;
+});
+
+document.addEventListener("keyup", (e)=>{
+  keys[e.key] = false;
+});
+
+function drawPlayer(){
+  ctx.fillStyle = player.color;
+
+  ctx.beginPath();
+  ctx.moveTo(player.x + player.width / 2, player.y);
+  ctx.lineTo(player.x, player.y + player.height);
+  ctx.lineTo(player.x + player.width, player.y + player.height);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function movePlayer(){
+  if(keys["ArrowLeft"] && player.x > 0){
+    player.x -= player.speed;
+  }
+
+  if(keys["ArrowRight"] && player.x < canvas.width - player.width){
+    player.x += player.speed;
+  }
+}
+
+function shoot(){
+  bullets.push({
+    x: player.x + player.width / 2 - 3,
+    y: player.y,
+    width: 6,
+    height: 15,
+    speed: 10
+  });
+}
+
+document.addEventListener("keydown", (e)=>{
+  if(e.code === "Space"){
+    shoot();
+  }
+});
+
+function drawBullets(){
+  ctx.fillStyle = "yellow";
+
+  bullets.forEach((bullet, index)=>{
+    bullet.y -= bullet.speed;
+
+    ctx.fillRect(
+      bullet.x,
+      bullet.y,
+      bullet.width,
+      bullet.height
+    );
+
+    if(bullet.y < 0){
+      bullets.splice(index,1);
+    }
+  });
+}
+
+function createEnemy(){
+  enemies.push({
+    x: Math.random() * (canvas.width - 50),
+    y: -50,
+    width: 50,
+    height: 50,
+    speed: 3 + Math.random() * 2
+  });
+}
+
+function drawEnemies(){
+  ctx.fillStyle = "red";
+
+  enemies.forEach((enemy, eIndex)=>{
+    enemy.y += enemy.speed;
+
+    ctx.fillRect(
+      enemy.x,
+      enemy.y,
+      enemy.width,
+      enemy.height
+    );
+
+    if(enemy.y > canvas.height){
+      endGame();
+    }
+
+    bullets.forEach((bullet, bIndex)=>{
+
+      if(
+        bullet.x < enemy.x + enemy.width &&
+        bullet.x + bullet.width > enemy.x &&
+        bullet.y < enemy.y + enemy.height &&
+        bullet.y + bullet.height > enemy.y
+      ){
+        enemies.splice(eIndex,1);
+        bullets.splice(bIndex,1);
+
+        score++;
+        document.getElementById("score").innerText = score;
+      }
+    });
+
+    if(
+      player.x < enemy.x + enemy.width &&
+      player.x + player.width > enemy.x &&
+      player.y < enemy.y + enemy.height &&
+      player.y + player.height > enemy.y
+    ){
+      endGame();
+    }
+
+  });
+}
+
+function endGame(){
+  gameRunning = false;
+  document.getElementById("gameOver").style.display = "block";
+}
+
+function restartGame(){
+  location.reload();
+}
+
+function gameLoop(){
+
+  if(!gameRunning) return;
+
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  drawPlayer();
+  movePlayer();
+
+  drawBullets();
+  drawEnemies();
+
+  requestAnimationFrame(gameLoop);
+}
+
+setInterval(()=>{
+  if(gameRunning){
+    createEnemy();
+  }
+},1000);
+
+gameLoop();
+</script>
+
+</body>
+</html>
